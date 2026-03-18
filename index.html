@@ -3,873 +3,965 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offline Privacy Blur Editor</title>
+  <title>Privacy Blur Editor v3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html, body {
-      height: 100%;
-    }
-
-    canvas {
-      image-rendering: auto;
-      touch-action: none;
-      user-select: none;
-    }
+    html, body { height: 100%; }
+    body { overflow: hidden; }
+    canvas { touch-action: none; user-select: none; }
+    input[type="range"] { width: 100%; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <div class="max-w-7xl mx-auto p-4 md:p-6">
-    <header class="mb-5">
-      <h1 class="text-2xl md:text-3xl font-bold">Privacy Blur Editor</h1>
-      <p class="text-slate-400 mt-1">
-        Blur sensitive info locally in your browser. Rectangles, circles, resize, move, zoom, export.
-      </p>
+<body class="bg-slate-950 text-slate-100 h-screen">
+  <div class="h-full flex flex-col">
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
+      <div class="max-w-screen-2xl mx-auto px-4 py-3 flex flex-wrap items-center gap-2">
+        <div class="mr-2">
+          <h1 class="text-lg md:text-xl font-bold">Privacy Blur Editor v3</h1>
+          <p class="text-xs text-slate-400">Offline image editing in your browser. Blur, pixelate, redact. Move, resize, zoom, pan, undo.</p>
+        </div>
+
+        <label class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 cursor-pointer text-sm font-medium">
+          Upload Image
+          <input id="fileInput" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <button id="downloadBtn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Download PNG</button>
+        <button id="undoBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Undo</button>
+        <button id="redoBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Redo</button>
+        <button id="clearBtn" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-sm">Clear All</button>
+      </div>
     </header>
 
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      <!-- Sidebar -->
-      <aside class="xl:col-span-4 2xl:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-5">
-        <section>
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400 mb-3">Image</h2>
-          <div class="space-y-3">
-            <input
-              id="fileInput"
-              type="file"
-              accept="image/*"
-              class="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-sky-600 file:text-white hover:file:bg-sky-500"
-            />
-            <div class="flex gap-2">
-              <button id="fitBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">
-                Fit to Screen
-              </button>
-              <button id="resetZoomBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">
-                Reset Zoom
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section>
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400 mb-3">Tools</h2>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="selectToolBtn" class="tool-btn px-3 py-2 rounded-xl border text-sm bg-sky-600 border-sky-500 text-white">
-              Select
-            </button>
-            <button id="rectToolBtn" class="tool-btn px-3 py-2 rounded-xl border text-sm bg-slate-800 border-slate-700 hover:bg-slate-700">
-              Rect Blur
-            </button>
-            <button id="circleToolBtn" class="tool-btn px-3 py-2 rounded-xl border text-sm bg-slate-800 border-slate-700 hover:bg-slate-700">
-              Circle Blur
-            </button>
-            <button id="deleteMaskBtn" class="px-3 py-2 rounded-xl border text-sm bg-rose-700 border-rose-600 hover:bg-rose-600">
-              Delete Selected
-            </button>
-          </div>
-        </section>
-
-        <section>
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400 mb-3">Selected Blur</h2>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm text-slate-300 mb-1">Blur Strength</label>
-              <input id="blurStrength" type="range" min="1" max="50" value="18" class="w-full">
-              <div class="text-xs text-slate-400 mt-1">Value: <span id="blurStrengthValue">18</span> px</div>
-            </div>
-
-            <div>
-              <label class="block text-sm text-slate-300 mb-1">Rect Width</label>
-              <input id="rectWidth" type="range" min="10" max="1200" value="160" class="w-full">
-              <div class="text-xs text-slate-400 mt-1">Value: <span id="rectWidthValue">160</span> px</div>
-            </div>
-
-            <div>
-              <label class="block text-sm text-slate-300 mb-1">Rect Height</label>
-              <input id="rectHeight" type="range" min="10" max="1200" value="90" class="w-full">
-              <div class="text-xs text-slate-400 mt-1">Value: <span id="rectHeightValue">90</span> px</div>
-            </div>
-
-            <div>
-              <label class="block text-sm text-slate-300 mb-1">Circle Radius</label>
-              <input id="circleRadius" type="range" min="5" max="800" value="60" class="w-full">
-              <div class="text-xs text-slate-400 mt-1">Value: <span id="circleRadiusValue">60</span> px</div>
-            </div>
-
+    <div class="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)]">
+      <aside class="border-r border-slate-800 bg-slate-900 overflow-y-auto">
+        <div class="p-4 space-y-5">
+          <section class="space-y-3">
+            <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Tools</h2>
             <div class="grid grid-cols-2 gap-2">
-              <button id="growBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">
-                Grow +
-              </button>
-              <button id="shrinkBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">
-                Shrink -
-              </button>
+              <button data-tool="select" class="tool-btn px-3 py-2 rounded-xl border border-slate-700 bg-sky-600 text-sm">Select</button>
+              <button data-tool="pan" class="tool-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sm">Pan</button>
+              <button data-tool="rect" class="tool-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sm">Rect</button>
+              <button data-tool="circle" class="tool-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sm">Circle</button>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section>
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400 mb-3">View</h2>
-          <div class="space-y-3">
+          <section class="space-y-3">
+            <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Effect</h2>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-effect="blur" class="effect-btn px-3 py-2 rounded-xl border border-slate-700 bg-sky-600 text-sm">Blur</button>
+              <button data-effect="pixelate" class="effect-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sm">Pixelate</button>
+              <button data-effect="redact" class="effect-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sm">Redact</button>
+            </div>
+          </section>
+
+          <section class="space-y-4">
+            <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Selected Object</h2>
             <div>
-              <label class="block text-sm text-slate-300 mb-1">Zoom</label>
-              <input id="zoomRange" type="range" min="10" max="400" value="100" class="w-full">
-              <div class="text-xs text-slate-400 mt-1">Zoom: <span id="zoomValue">100</span>%</div>
+              <label class="block text-sm mb-1 text-slate-300">Blur Strength</label>
+              <input id="blurStrength" type="range" min="1" max="60" value="18" />
+              <div class="text-xs text-slate-400 mt-1"><span id="blurStrengthValue">18</span> px</div>
             </div>
-            <div class="flex gap-2">
-              <button id="zoomOutBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">-</button>
-              <button id="zoomInBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">+</button>
+            <div>
+              <label class="block text-sm mb-1 text-slate-300">Pixel Block Size</label>
+              <input id="pixelSize" type="range" min="4" max="60" value="12" />
+              <div class="text-xs text-slate-400 mt-1"><span id="pixelSizeValue">12</span> px</div>
             </div>
-          </div>
-        </section>
+            <div>
+              <label class="block text-sm mb-1 text-slate-300">Default Rect Width</label>
+              <input id="defaultRectW" type="range" min="20" max="1600" value="180" />
+              <div class="text-xs text-slate-400 mt-1"><span id="defaultRectWValue">180</span> px</div>
+            </div>
+            <div>
+              <label class="block text-sm mb-1 text-slate-300">Default Rect Height</label>
+              <input id="defaultRectH" type="range" min="20" max="1600" value="100" />
+              <div class="text-xs text-slate-400 mt-1"><span id="defaultRectHValue">100</span> px</div>
+            </div>
+            <div>
+              <label class="block text-sm mb-1 text-slate-300">Default Circle Radius</label>
+              <input id="defaultCircleR" type="range" min="10" max="1000" value="70" />
+              <div class="text-xs text-slate-400 mt-1"><span id="defaultCircleRValue">70</span> px</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="bringFrontBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Bring Front</button>
+              <button id="sendBackBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Send Back</button>
+              <button id="duplicateBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Duplicate</button>
+              <button id="deleteBtn" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-sm">Delete</button>
+            </div>
+          </section>
 
-        <section>
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-400 mb-3">Export</h2>
-          <button id="downloadBtn" class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium">
-            Download PNG
-          </button>
-        </section>
+          <section class="space-y-4">
+            <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold">View</h2>
+            <div>
+              <label class="block text-sm mb-1 text-slate-300">Zoom</label>
+              <input id="zoomRange" type="range" min="10" max="600" value="100" />
+              <div class="text-xs text-slate-400 mt-1"><span id="zoomValue">100</span>%</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="zoomOutBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Zoom -</button>
+              <button id="zoomInBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Zoom +</button>
+              <button id="fitBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Fit</button>
+              <button id="resetViewBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm">Reset View</button>
+            </div>
+          </section>
 
-        <section class="text-xs text-slate-400 border-t border-slate-800 pt-4 space-y-1">
-          <p><span class="text-slate-300">Mode:</span> <span id="modeLabel">Select</span></p>
-          <p><span class="text-slate-300">Cursor:</span> x=<span id="coordX">0</span>, y=<span id="coordY">0</span></p>
-          <p><span class="text-slate-300">Selected:</span> <span id="selectedInfo">None</span></p>
-          <p><span class="text-slate-300">Tip:</span> drag to create, drag selected shape to move, drag handle to resize, wheel while selected to scale.</p>
-        </section>
+          <section class="space-y-2 text-xs text-slate-400 border-t border-slate-800 pt-4">
+            <div>Tool: <span id="toolLabel" class="text-slate-200">Select</span></div>
+            <div>Effect: <span id="effectLabel" class="text-slate-200">Blur</span></div>
+            <div>Cursor: x=<span id="cursorX">0</span>, y=<span id="cursorY">0</span></div>
+            <div>Selected: <span id="selectedLabel" class="text-slate-200">None</span></div>
+            <div class="leading-relaxed pt-2">
+              Drag object body to move. Drag handles to resize. Mouse wheel zooms the view. Hold <span class="text-slate-200">Space</span> for temporary pan. Use arrow keys for nudging. Use <span class="text-slate-200">Delete</span> to remove selected object.
+            </div>
+          </section>
+        </div>
       </aside>
 
-      <!-- Canvas Area -->
-      <main class="xl:col-span-8 2xl:col-span-9">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-800 text-sm text-slate-400">
-            Canvas
-          </div>
-          <div id="canvasWrap" class="relative overflow-auto bg-slate-950" style="height: 78vh;">
-            <canvas id="canvas" class="block mx-auto bg-slate-950"></canvas>
-          </div>
+      <main class="min-w-0 min-h-0 bg-slate-950">
+        <div id="viewport" class="w-full h-full overflow-auto relative bg-slate-950">
+          <canvas id="canvas" class="block bg-slate-950"></canvas>
         </div>
       </main>
     </div>
   </div>
 
   <script>
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
+    const fileInput = document.getElementById('fileInput');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const viewport = document.getElementById('viewport');
 
-    const fileInput = document.getElementById("fileInput");
-    const fitBtn = document.getElementById("fitBtn");
-    const resetZoomBtn = document.getElementById("resetZoomBtn");
-    const zoomRange = document.getElementById("zoomRange");
-    const zoomValue = document.getElementById("zoomValue");
-    const zoomInBtn = document.getElementById("zoomInBtn");
-    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomRange = document.getElementById('zoomRange');
+    const zoomValue = document.getElementById('zoomValue');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const fitBtn = document.getElementById('fitBtn');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const duplicateBtn = document.getElementById('duplicateBtn');
+    const bringFrontBtn = document.getElementById('bringFrontBtn');
+    const sendBackBtn = document.getElementById('sendBackBtn');
 
-    const selectToolBtn = document.getElementById("selectToolBtn");
-    const rectToolBtn = document.getElementById("rectToolBtn");
-    const circleToolBtn = document.getElementById("circleToolBtn");
-    const deleteMaskBtn = document.getElementById("deleteMaskBtn");
+    const blurStrength = document.getElementById('blurStrength');
+    const blurStrengthValue = document.getElementById('blurStrengthValue');
+    const pixelSize = document.getElementById('pixelSize');
+    const pixelSizeValue = document.getElementById('pixelSizeValue');
+    const defaultRectW = document.getElementById('defaultRectW');
+    const defaultRectH = document.getElementById('defaultRectH');
+    const defaultCircleR = document.getElementById('defaultCircleR');
+    const defaultRectWValue = document.getElementById('defaultRectWValue');
+    const defaultRectHValue = document.getElementById('defaultRectHValue');
+    const defaultCircleRValue = document.getElementById('defaultCircleRValue');
 
-    const blurStrength = document.getElementById("blurStrength");
-    const blurStrengthValue = document.getElementById("blurStrengthValue");
+    const toolLabel = document.getElementById('toolLabel');
+    const effectLabel = document.getElementById('effectLabel');
+    const cursorX = document.getElementById('cursorX');
+    const cursorY = document.getElementById('cursorY');
+    const selectedLabel = document.getElementById('selectedLabel');
 
-    const rectWidth = document.getElementById("rectWidth");
-    const rectHeight = document.getElementById("rectHeight");
-    const circleRadius = document.getElementById("circleRadius");
-    const rectWidthValue = document.getElementById("rectWidthValue");
-    const rectHeightValue = document.getElementById("rectHeightValue");
-    const circleRadiusValue = document.getElementById("circleRadiusValue");
+    const HANDLE_SIZE = 10;
+    const HIT_PAD = 8;
 
-    const growBtn = document.getElementById("growBtn");
-    const shrinkBtn = document.getElementById("shrinkBtn");
-
-    const downloadBtn = document.getElementById("downloadBtn");
-
-    const modeLabel = document.getElementById("modeLabel");
-    const coordX = document.getElementById("coordX");
-    const coordY = document.getElementById("coordY");
-    const selectedInfo = document.getElementById("selectedInfo");
-
-    const canvasWrap = document.getElementById("canvasWrap");
-
-    let originalImage = null;
-    let blurredImageCanvas = null;
-
+    let image = null;
     let zoom = 1;
-    let currentTool = "select";
-    let masks = [];
-    let selectedMaskId = null;
+    let tool = 'select';
+    let effect = 'blur';
+    let selectedId = null;
+    let spacePan = false;
 
-    let isPointerDown = false;
-    let isDraggingMask = false;
-    let isResizingMask = false;
-    let isCreatingMask = false;
+    let shapes = [];
+    let history = [];
+    let future = [];
 
-    let dragStart = { x: 0, y: 0 };
-    let dragOffset = { x: 0, y: 0 };
-    let resizeHandle = null;
-    let tempMask = null;
+    let pointerState = {
+      down: false,
+      mode: null, // create, move, resize, pan
+      handle: null,
+      start: { x: 0, y: 0 },
+      last: { x: 0, y: 0 },
+      offset: { x: 0, y: 0 },
+      viewportStart: { left: 0, top: 0 },
+      tempId: null,
+      anchor: null
+    };
 
     function uid() {
       return Math.random().toString(36).slice(2, 10);
     }
 
-    function setTool(tool) {
-      currentTool = tool;
-      modeLabel.textContent = tool === "rect" ? "Rect Blur" : tool === "circle" ? "Circle Blur" : "Select";
+    function cloneState(data) {
+      return JSON.parse(JSON.stringify(data));
+    }
 
-      [selectToolBtn, rectToolBtn, circleToolBtn].forEach(btn => {
-        btn.className = "tool-btn px-3 py-2 rounded-xl border text-sm bg-slate-800 border-slate-700 hover:bg-slate-700";
+    function pushHistory() {
+      history.push(cloneState(shapes));
+      if (history.length > 100) history.shift();
+      future = [];
+    }
+
+    function restoreState(nextShapes) {
+      shapes = cloneState(nextShapes);
+      if (!shapes.some(s => s.id === selectedId)) selectedId = null;
+      draw();
+    }
+
+    function undo() {
+      if (!history.length) return;
+      future.push(cloneState(shapes));
+      const prev = history.pop();
+      restoreState(prev);
+    }
+
+    function redo() {
+      if (!future.length) return;
+      history.push(cloneState(shapes));
+      const next = future.pop();
+      restoreState(next);
+    }
+
+    function currentSelected() {
+      return shapes.find(s => s.id === selectedId) || null;
+    }
+
+    function setTool(next) {
+      tool = next;
+      toolLabel.textContent = next[0].toUpperCase() + next.slice(1);
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const active = btn.dataset.tool === next;
+        btn.className = `tool-btn px-3 py-2 rounded-xl border border-slate-700 text-sm ${active ? 'bg-sky-600' : 'bg-slate-800 hover:bg-slate-700'}`;
       });
-
-      if (tool === "select") {
-        selectToolBtn.className = "tool-btn px-3 py-2 rounded-xl border text-sm bg-sky-600 border-sky-500 text-white";
-      } else if (tool === "rect") {
-        rectToolBtn.className = "tool-btn px-3 py-2 rounded-xl border text-sm bg-sky-600 border-sky-500 text-white";
-      } else if (tool === "circle") {
-        circleToolBtn.className = "tool-btn px-3 py-2 rounded-xl border text-sm bg-sky-600 border-sky-500 text-white";
-      }
+      canvas.style.cursor = tool === 'pan' || spacePan ? 'grab' : 'crosshair';
     }
 
-    function updateControlLabels() {
+    function setEffect(next) {
+      effect = next;
+      effectLabel.textContent = next[0].toUpperCase() + next.slice(1);
+      document.querySelectorAll('.effect-btn').forEach(btn => {
+        const active = btn.dataset.effect === next;
+        btn.className = `effect-btn px-3 py-2 rounded-xl border border-slate-700 text-sm ${active ? 'bg-sky-600' : 'bg-slate-800 hover:bg-slate-700'}`;
+      });
+    }
+
+    function updateLabels() {
       blurStrengthValue.textContent = blurStrength.value;
-      rectWidthValue.textContent = rectWidth.value;
-      rectHeightValue.textContent = rectHeight.value;
-      circleRadiusValue.textContent = circleRadius.value;
+      pixelSizeValue.textContent = pixelSize.value;
+      defaultRectWValue.textContent = defaultRectW.value;
+      defaultRectHValue.textContent = defaultRectH.value;
+      defaultCircleRValue.textContent = defaultCircleR.value;
       zoomValue.textContent = Math.round(zoom * 100);
-    }
 
-    function getSelectedMask() {
-      return masks.find(m => m.id === selectedMaskId) || null;
-    }
-
-    function syncControlsFromSelected() {
-      const mask = getSelectedMask();
-      if (!mask) {
-        selectedInfo.textContent = "None";
+      const s = currentSelected();
+      if (!s) {
+        selectedLabel.textContent = 'None';
         return;
       }
-
-      blurStrength.value = mask.blur;
-      blurStrengthValue.textContent = mask.blur;
-
-      if (mask.type === "rect") {
-        rectWidth.value = Math.max(10, Math.round(mask.width));
-        rectHeight.value = Math.max(10, Math.round(mask.height));
-        rectWidthValue.textContent = Math.round(mask.width);
-        rectHeightValue.textContent = Math.round(mask.height);
-        selectedInfo.textContent = `Rect @ (${Math.round(mask.x)}, ${Math.round(mask.y)}) ${Math.round(mask.width)}×${Math.round(mask.height)}`;
+      if (s.type === 'rect') {
+        selectedLabel.textContent = `${s.effect} rect @ (${Math.round(s.x)}, ${Math.round(s.y)}) ${Math.round(s.w)}×${Math.round(s.h)}`;
       } else {
-        circleRadius.value = Math.max(5, Math.round(mask.radius));
-        circleRadiusValue.textContent = Math.round(mask.radius);
-        selectedInfo.textContent = `Circle @ (${Math.round(mask.x)}, ${Math.round(mask.y)}) r=${Math.round(mask.radius)}`;
+        selectedLabel.textContent = `${s.effect} circle @ (${Math.round(s.x)}, ${Math.round(s.y)}) r=${Math.round(s.r)}`;
       }
     }
 
-    function setSelectedMask(id) {
-      selectedMaskId = id;
-      syncControlsFromSelected();
-      draw();
+    function syncControlsFromSelection() {
+      const s = currentSelected();
+      if (!s) return updateLabels();
+      blurStrength.value = s.blur ?? blurStrength.value;
+      pixelSize.value = s.pixel ?? pixelSize.value;
+      setEffect(s.effect || effect);
+      updateLabels();
     }
 
-    function clearSelectedMask() {
-      selectedMaskId = null;
-      selectedInfo.textContent = "None";
-      draw();
-    }
-
-    function setZoom(newZoom) {
-      zoom = Math.max(0.1, Math.min(4, newZoom));
+    function setZoom(next, centerScreenPoint = null) {
+      if (!image) return;
+      const oldZoom = zoom;
+      zoom = Math.max(0.1, Math.min(6, next));
       zoomRange.value = Math.round(zoom * 100);
-      updateControlLabels();
+      updateLabels();
+
+      const point = centerScreenPoint || { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 };
+      const worldX = (viewport.scrollLeft + point.x) / oldZoom;
+      const worldY = (viewport.scrollTop + point.y) / oldZoom;
+
+      resizeCanvas();
       draw();
+
+      viewport.scrollLeft = worldX * zoom - point.x;
+      viewport.scrollTop = worldY * zoom - point.y;
     }
 
-    function fitToScreen() {
-      if (!originalImage) return;
-      const wrapWidth = canvasWrap.clientWidth - 20;
-      const wrapHeight = canvasWrap.clientHeight - 20;
-      const scaleX = wrapWidth / originalImage.width;
-      const scaleY = wrapHeight / originalImage.height;
-      setZoom(Math.min(scaleX, scaleY, 1));
+    function resizeCanvas() {
+      if (!image) {
+        canvas.width = Math.max(800, viewport.clientWidth);
+        canvas.height = Math.max(500, viewport.clientHeight);
+        return;
+      }
+      canvas.width = Math.max(1, Math.round(image.width * zoom));
+      canvas.height = Math.max(1, Math.round(image.height * zoom));
     }
 
-    function loadImageFromFile(file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          originalImage = img;
-          canvas.width = Math.max(1, Math.round(img.width * zoom));
-          canvas.height = Math.max(1, Math.round(img.height * zoom));
-          masks = [];
-          selectedMaskId = null;
-          createBlurredImageCache();
-          fitToScreen();
-          draw();
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+    function fitImage() {
+      if (!image) return;
+      const pad = 32;
+      const zx = (viewport.clientWidth - pad) / image.width;
+      const zy = (viewport.clientHeight - pad) / image.height;
+      setZoom(Math.min(zx, zy, 1));
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
     }
 
-    function createBlurredImageCache() {
-      if (!originalImage) return;
-
-      const off = document.createElement("canvas");
-      off.width = originalImage.width;
-      off.height = originalImage.height;
-      const octx = off.getContext("2d");
-
-      octx.clearRect(0, 0, off.width, off.height);
-      octx.filter = "blur(18px)";
-      octx.drawImage(originalImage, 0, 0);
-
-      blurredImageCanvas = off;
+    function resetView() {
+      if (!image) return;
+      setZoom(1);
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
     }
 
-    function updateBlurredCacheForMask(mask) {
-      if (!originalImage) return;
-
-      const maxBlur = Math.max(...masks.map(m => m.blur), 1);
-      const off = document.createElement("canvas");
-      off.width = originalImage.width;
-      off.height = originalImage.height;
-      const octx = off.getContext("2d");
-      octx.filter = `blur(${maxBlur}px)`;
-      octx.drawImage(originalImage, 0, 0);
-      blurredImageCanvas = off;
-    }
-
-    function imageToScreen(x, y) {
-      return { x: x * zoom, y: y * zoom };
-    }
-
-    function screenToImage(x, y) {
-      return { x: x / zoom, y: y / zoom };
-    }
-
-    function getCanvasPoint(evt) {
+    function getCanvasClientPoint(e) {
       const rect = canvas.getBoundingClientRect();
-      const sx = evt.clientX - rect.left;
-      const sy = evt.clientY - rect.top;
-      return screenToImage(sx, sy);
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
 
-    function normalizeRect(mask) {
-      if (mask.width < 0) {
-        mask.x += mask.width;
-        mask.width = Math.abs(mask.width);
-      }
-      if (mask.height < 0) {
-        mask.y += mask.height;
-        mask.height = Math.abs(mask.height);
-      }
-      return mask;
+    function screenToWorld(e) {
+      const p = getCanvasClientPoint(e);
+      return { x: p.x / zoom, y: p.y / zoom };
     }
 
-    function drawHandle(x, y) {
-      const size = 8;
-      ctx.save();
-      ctx.fillStyle = "#38bdf8";
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1;
-      ctx.fillRect(x - size / 2, y - size / 2, size, size);
-      ctx.strokeRect(x - size / 2, y - size / 2, size, size);
-      ctx.restore();
+    function drawEmptyState() {
+      resizeCanvas();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Upload an image to start editing', canvas.width / 2, canvas.height / 2);
     }
 
-    function drawRectMaskOutline(mask, selected) {
-      const p = imageToScreen(mask.x, mask.y);
-      const w = mask.width * zoom;
-      const h = mask.height * zoom;
-
-      ctx.save();
-      ctx.strokeStyle = selected ? "#38bdf8" : "rgba(255,255,255,0.7)";
-      ctx.lineWidth = selected ? 2 : 1;
-      ctx.setLineDash(selected ? [6, 4] : [4, 4]);
-      ctx.strokeRect(p.x, p.y, w, h);
-      ctx.restore();
-
-      if (selected) {
-        drawHandle(p.x + w, p.y + h);
-      }
-    }
-
-    function drawCircleMaskOutline(mask, selected) {
-      const p = imageToScreen(mask.x, mask.y);
-      const r = mask.radius * zoom;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.strokeStyle = selected ? "#38bdf8" : "rgba(255,255,255,0.7)";
-      ctx.lineWidth = selected ? 2 : 1;
-      ctx.setLineDash(selected ? [6, 4] : [4, 4]);
-      ctx.stroke();
-      ctx.restore();
-
-      if (selected) {
-        drawHandle(p.x + r, p.y);
-      }
-    }
-
-    function renderMask(mask, targetCtx) {
-      if (!originalImage) return;
-
-      const localBlurred = document.createElement("canvas");
-      localBlurred.width = originalImage.width;
-      localBlurred.height = originalImage.height;
-      const lctx = localBlurred.getContext("2d");
-      lctx.filter = `blur(${mask.blur}px)`;
-      lctx.drawImage(originalImage, 0, 0);
-
-      targetCtx.save();
-
-      if (mask.type === "rect") {
-        targetCtx.beginPath();
-        targetCtx.rect(mask.x, mask.y, mask.width, mask.height);
-        targetCtx.clip();
-        targetCtx.drawImage(localBlurred, 0, 0);
-      } else if (mask.type === "circle") {
-        targetCtx.beginPath();
-        targetCtx.arc(mask.x, mask.y, mask.radius, 0, Math.PI * 2);
-        targetCtx.clip();
-        targetCtx.drawImage(localBlurred, 0, 0);
-      }
-
-      targetCtx.restore();
+    function drawChecker() {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
     function draw() {
-      if (!originalImage) {
-        canvas.width = Math.max(canvasWrap.clientWidth - 20, 600);
-        canvas.height = Math.max(canvasWrap.clientHeight - 20, 400);
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "16px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("Upload an image to start editing", canvas.width / 2, canvas.height / 2);
+      resizeCanvas();
+      if (!image) {
+        drawEmptyState();
+        updateLabels();
         return;
       }
-
-      canvas.width = Math.round(originalImage.width * zoom);
-      canvas.height = Math.round(originalImage.height * zoom);
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawChecker();
 
       ctx.save();
       ctx.scale(zoom, zoom);
+      ctx.drawImage(image, 0, 0);
+      for (const shape of shapes) renderShape(shape, ctx, image);
+      ctx.restore();
 
-      ctx.drawImage(originalImage, 0, 0);
-
-      for (const mask of masks) {
-        renderMask(mask, ctx);
+      for (const shape of shapes) {
+        drawShapeOutline(shape, shape.id === selectedId);
       }
 
-      if (tempMask) {
-        renderMask(tempMask, ctx);
+      updateLabels();
+    }
+
+    function makeBlurredRegion(source, sx, sy, sw, sh, blurPx) {
+      const pad = Math.ceil(blurPx * 3);
+      const x = Math.max(0, Math.floor(sx - pad));
+      const y = Math.max(0, Math.floor(sy - pad));
+      const w = Math.min(source.width - x, Math.ceil(sw + pad * 2));
+      const h = Math.min(source.height - y, Math.ceil(sh + pad * 2));
+
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, w);
+      off.height = Math.max(1, h);
+      const octx = off.getContext('2d');
+      octx.filter = `blur(${blurPx}px)`;
+      octx.drawImage(source, -x, -y);
+      return { canvas: off, x, y, w, h };
+    }
+
+    function renderPixelateRect(targetCtx, source, x, y, w, h, block) {
+      const iw = Math.max(1, Math.round(w));
+      const ih = Math.max(1, Math.round(h));
+      const src = document.createElement('canvas');
+      src.width = iw;
+      src.height = ih;
+      const sctx = src.getContext('2d');
+      sctx.drawImage(source, x, y, w, h, 0, 0, iw, ih);
+
+      const scale = Math.max(1, Math.floor(block));
+      const tinyW = Math.max(1, Math.floor(iw / scale));
+      const tinyH = Math.max(1, Math.floor(ih / scale));
+      const tiny = document.createElement('canvas');
+      tiny.width = tinyW;
+      tiny.height = tinyH;
+      const tctx = tiny.getContext('2d');
+      tctx.imageSmoothingEnabled = false;
+      tctx.drawImage(src, 0, 0, tinyW, tinyH);
+
+      targetCtx.save();
+      targetCtx.imageSmoothingEnabled = false;
+      targetCtx.drawImage(tiny, 0, 0, tinyW, tinyH, x, y, w, h);
+      targetCtx.restore();
+    }
+
+    function renderShape(shape, targetCtx, source) {
+      targetCtx.save();
+      if (shape.type === 'rect') {
+        targetCtx.beginPath();
+        targetCtx.rect(shape.x, shape.y, shape.w, shape.h);
+        targetCtx.clip();
+
+        if (shape.effect === 'blur') {
+          const region = makeBlurredRegion(source, shape.x, shape.y, shape.w, shape.h, shape.blur);
+          targetCtx.drawImage(region.canvas, region.x, region.y);
+        } else if (shape.effect === 'pixelate') {
+          renderPixelateRect(targetCtx, source, shape.x, shape.y, shape.w, shape.h, shape.pixel);
+        } else if (shape.effect === 'redact') {
+          targetCtx.fillStyle = '#000';
+          targetCtx.fillRect(shape.x, shape.y, shape.w, shape.h);
+        }
+      } else if (shape.type === 'circle') {
+        const size = shape.r * 2;
+        targetCtx.beginPath();
+        targetCtx.arc(shape.x, shape.y, shape.r, 0, Math.PI * 2);
+        targetCtx.clip();
+
+        if (shape.effect === 'blur') {
+          const region = makeBlurredRegion(source, shape.x - shape.r, shape.y - shape.r, size, size, shape.blur);
+          targetCtx.drawImage(region.canvas, region.x, region.y);
+        } else if (shape.effect === 'pixelate') {
+          renderPixelateRect(targetCtx, source, shape.x - shape.r, shape.y - shape.r, size, size, shape.pixel);
+        } else if (shape.effect === 'redact') {
+          targetCtx.fillStyle = '#000';
+          targetCtx.fillRect(shape.x - shape.r, shape.y - shape.r, size, size);
+        }
+      }
+      targetCtx.restore();
+    }
+
+    function worldToScreen(x, y) {
+      return { x: x * zoom, y: y * zoom };
+    }
+
+    function getRectHandles(s) {
+      return {
+        nw: { x: s.x, y: s.y },
+        ne: { x: s.x + s.w, y: s.y },
+        sw: { x: s.x, y: s.y + s.h },
+        se: { x: s.x + s.w, y: s.y + s.h },
+        n: { x: s.x + s.w / 2, y: s.y },
+        s: { x: s.x + s.w / 2, y: s.y + s.h },
+        w: { x: s.x, y: s.y + s.h / 2 },
+        e: { x: s.x + s.w, y: s.y + s.h / 2 }
+      };
+    }
+
+    function getCircleHandles(s) {
+      return {
+        e: { x: s.x + s.r, y: s.y },
+        w: { x: s.x - s.r, y: s.y },
+        n: { x: s.x, y: s.y - s.r },
+        s: { x: s.x, y: s.y + s.r }
+      };
+    }
+
+    function drawHandle(pt) {
+      const p = worldToScreen(pt.x, pt.y);
+      const size = HANDLE_SIZE;
+      ctx.save();
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 1;
+      ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
+      ctx.strokeRect(p.x - size / 2, p.y - size / 2, size, size);
+      ctx.restore();
+    }
+
+    function drawShapeOutline(shape, selected) {
+      ctx.save();
+      ctx.strokeStyle = selected ? '#0ea5e9' : 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = selected ? 2 : 1;
+      ctx.setLineDash(selected ? [7, 5] : [5, 5]);
+
+      if (shape.type === 'rect') {
+        const p = worldToScreen(shape.x, shape.y);
+        ctx.strokeRect(p.x, p.y, shape.w * zoom, shape.h * zoom);
+        if (selected) {
+          Object.values(getRectHandles(shape)).forEach(drawHandle);
+        }
+      } else {
+        const p = worldToScreen(shape.x, shape.y);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, shape.r * zoom, 0, Math.PI * 2);
+        ctx.stroke();
+        if (selected) {
+          Object.values(getCircleHandles(shape)).forEach(drawHandle);
+        }
       }
 
       ctx.restore();
+    }
 
-      for (const mask of masks) {
-        const selected = mask.id === selectedMaskId;
-        if (mask.type === "rect") {
-          drawRectMaskOutline(mask, selected);
-        } else {
-          drawCircleMaskOutline(mask, selected);
-        }
+    function pointInShape(x, y, s) {
+      if (s.type === 'rect') {
+        return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
       }
-
-      if (tempMask) {
-        if (tempMask.type === "rect") {
-          drawRectMaskOutline(tempMask, false);
-        } else {
-          drawCircleMaskOutline(tempMask, false);
-        }
-      }
-
-      syncControlsFromSelected();
-      updateControlLabels();
+      const dx = x - s.x;
+      const dy = y - s.y;
+      return dx * dx + dy * dy <= s.r * s.r;
     }
 
-    function pointInRect(px, py, mask) {
-      return px >= mask.x && px <= mask.x + mask.width && py >= mask.y && py <= mask.y + mask.height;
-    }
-
-    function pointInCircle(px, py, mask) {
-      const dx = px - mask.x;
-      const dy = py - mask.y;
-      return dx * dx + dy * dy <= mask.radius * mask.radius;
-    }
-
-    function hitTestMask(px, py) {
-      for (let i = masks.length - 1; i >= 0; i--) {
-        const m = masks[i];
-        if (m.type === "rect" && pointInRect(px, py, m)) return m;
-        if (m.type === "circle" && pointInCircle(px, py, m)) return m;
+    function hitHandle(x, y, s) {
+      const pad = (HANDLE_SIZE / 2 + HIT_PAD) / zoom;
+      const handles = s.type === 'rect' ? getRectHandles(s) : getCircleHandles(s);
+      for (const [key, pt] of Object.entries(handles)) {
+        if (Math.abs(x - pt.x) <= pad && Math.abs(y - pt.y) <= pad) return key;
       }
       return null;
     }
 
-    function hitTestHandle(px, py, mask) {
-      const threshold = 10 / zoom;
-
-      if (mask.type === "rect") {
-        const hx = mask.x + mask.width;
-        const hy = mask.y + mask.height;
-        if (Math.abs(px - hx) <= threshold && Math.abs(py - hy) <= threshold) {
-          return "se";
-        }
+    function hitShape(x, y) {
+      for (let i = shapes.length - 1; i >= 0; i--) {
+        const s = shapes[i];
+        if (pointInShape(x, y, s)) return s;
       }
-
-      if (mask.type === "circle") {
-        const hx = mask.x + mask.radius;
-        const hy = mask.y;
-        if (Math.abs(px - hx) <= threshold && Math.abs(py - hy) <= threshold) {
-          return "radius";
-        }
-      }
-
       return null;
     }
 
-    function createDefaultRectAt(x, y) {
+    function createRectAt(x, y) {
+      const w = Number(defaultRectW.value);
+      const h = Number(defaultRectH.value);
       return {
         id: uid(),
-        type: "rect",
+        type: 'rect',
         x,
         y,
-        width: Number(rectWidth.value),
-        height: Number(rectHeight.value),
-        blur: Number(blurStrength.value)
+        w,
+        h,
+        effect,
+        blur: Number(blurStrength.value),
+        pixel: Number(pixelSize.value)
       };
     }
 
-    function createDefaultCircleAt(x, y) {
+    function createCircleAt(x, y) {
       return {
         id: uid(),
-        type: "circle",
+        type: 'circle',
         x,
         y,
-        radius: Number(circleRadius.value),
-        blur: Number(blurStrength.value)
+        r: Number(defaultCircleR.value),
+        effect,
+        blur: Number(blurStrength.value),
+        pixel: Number(pixelSize.value)
       };
     }
 
-    function onPointerDown(evt) {
-      if (!originalImage) return;
+    function normalizeRectShape(s) {
+      if (s.w < 0) { s.x += s.w; s.w = Math.abs(s.w); }
+      if (s.h < 0) { s.y += s.h; s.h = Math.abs(s.h); }
+      s.w = Math.max(5, s.w);
+      s.h = Math.max(5, s.h);
+    }
 
-      const p = getCanvasPoint(evt);
-      isPointerDown = true;
-      dragStart = { x: p.x, y: p.y };
+    function onPointerDown(e) {
+      if (!image) return;
+      const p = screenToWorld(e);
+      pointerState.down = true;
+      pointerState.start = p;
+      pointerState.last = p;
+      pointerState.viewportStart = { left: viewport.scrollLeft, top: viewport.scrollTop };
 
-      if (currentTool === "select") {
-        const selected = getSelectedMask();
+      if (tool === 'pan' || spacePan) {
+        pointerState.mode = 'pan';
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
 
-        if (selected) {
-          const handle = hitTestHandle(p.x, p.y, selected);
-          if (handle) {
-            isResizingMask = true;
-            resizeHandle = handle;
-            return;
+      if (tool === 'rect') {
+        pushHistory();
+        const s = createRectAt(p.x, p.y);
+        s.w = 0;
+        s.h = 0;
+        shapes.push(s);
+        selectedId = s.id;
+        pointerState.mode = 'create';
+        pointerState.tempId = s.id;
+        draw();
+        return;
+      }
+
+      if (tool === 'circle') {
+        pushHistory();
+        const s = createCircleAt(p.x, p.y);
+        s.r = 1;
+        shapes.push(s);
+        selectedId = s.id;
+        pointerState.mode = 'create';
+        pointerState.tempId = s.id;
+        draw();
+        return;
+      }
+
+      const hit = hitShape(p.x, p.y);
+      if (hit) {
+        selectedId = hit.id;
+        const handle = hitHandle(p.x, p.y, hit);
+        if (handle) {
+          pushHistory();
+          pointerState.mode = 'resize';
+          pointerState.handle = handle;
+          if (hit.type === 'rect') {
+            pointerState.anchor = {
+              x: handle.includes('w') ? hit.x + hit.w : hit.x,
+              y: handle.includes('n') ? hit.y + hit.h : hit.y
+            };
+            if (handle === 'n' || handle === 's') pointerState.anchor.x = hit.x + hit.w / 2;
+            if (handle === 'e' || handle === 'w') pointerState.anchor.y = hit.y + hit.h / 2;
           }
-        }
-
-        const hit = hitTestMask(p.x, p.y);
-        if (hit) {
-          setSelectedMask(hit.id);
-          isDraggingMask = true;
-          if (hit.type === "rect") {
-            dragOffset = { x: p.x - hit.x, y: p.y - hit.y };
+        } else {
+          pushHistory();
+          pointerState.mode = 'move';
+          if (hit.type === 'rect') {
+            pointerState.offset = { x: p.x - hit.x, y: p.y - hit.y };
           } else {
-            dragOffset = { x: p.x - hit.x, y: p.y - hit.y };
+            pointerState.offset = { x: p.x - hit.x, y: p.y - hit.y };
           }
-          return;
+          const idx = shapes.findIndex(s => s.id === hit.id);
+          if (idx >= 0) {
+            const [item] = shapes.splice(idx, 1);
+            shapes.push(item);
+          }
         }
-
-        clearSelectedMask();
+        syncControlsFromSelection();
+        draw();
+        return;
       }
 
-      if (currentTool === "rect") {
-        isCreatingMask = true;
-        tempMask = {
-          id: uid(),
-          type: "rect",
-          x: p.x,
-          y: p.y,
-          width: 0,
-          height: 0,
-          blur: Number(blurStrength.value)
-        };
-      }
-
-      if (currentTool === "circle") {
-        isCreatingMask = true;
-        tempMask = {
-          id: uid(),
-          type: "circle",
-          x: p.x,
-          y: p.y,
-          radius: 1,
-          blur: Number(blurStrength.value)
-        };
-      }
-
+      selectedId = null;
       draw();
     }
 
-    function onPointerMove(evt) {
-      if (!originalImage) return;
+    function onPointerMove(e) {
+      if (!image) return;
+      const p = screenToWorld(e);
+      cursorX.textContent = Math.round(p.x);
+      cursorY.textContent = Math.round(p.y);
 
-      const p = getCanvasPoint(evt);
-      coordX.textContent = Math.round(p.x);
-      coordY.textContent = Math.round(p.y);
+      if (!pointerState.down) return;
 
-      if (!isPointerDown) return;
+      if (pointerState.mode === 'pan') {
+        const c1 = getCanvasClientPoint(e);
+        const c0 = { x: pointerState.start.x * zoom, y: pointerState.start.y * zoom };
+        viewport.scrollLeft = pointerState.viewportStart.left - (c1.x - c0.x);
+        viewport.scrollTop = pointerState.viewportStart.top - (c1.y - c0.y);
+        return;
+      }
 
-      if (isDraggingMask) {
-        const mask = getSelectedMask();
-        if (!mask) return;
+      const s = currentSelected();
+      if (!s) return;
 
-        if (mask.type === "rect") {
-          mask.x = p.x - dragOffset.x;
-          mask.y = p.y - dragOffset.y;
+      if (pointerState.mode === 'create') {
+        if (s.type === 'rect') {
+          s.w = p.x - pointerState.start.x;
+          s.h = p.y - pointerState.start.y;
+          normalizeRectShape(s);
         } else {
-          mask.x = p.x - dragOffset.x;
-          mask.y = p.y - dragOffset.y;
+          s.r = Math.max(3, Math.hypot(p.x - s.x, p.y - s.y));
         }
         draw();
         return;
       }
 
-      if (isResizingMask) {
-        const mask = getSelectedMask();
-        if (!mask) return;
-
-        if (mask.type === "rect") {
-          mask.width = Math.max(5, p.x - mask.x);
-          mask.height = Math.max(5, p.y - mask.y);
+      if (pointerState.mode === 'move') {
+        if (s.type === 'rect') {
+          s.x = p.x - pointerState.offset.x;
+          s.y = p.y - pointerState.offset.y;
         } else {
-          const dx = p.x - mask.x;
-          const dy = p.y - mask.y;
-          mask.radius = Math.max(3, Math.sqrt(dx * dx + dy * dy));
+          s.x = p.x - pointerState.offset.x;
+          s.y = p.y - pointerState.offset.y;
         }
-
         draw();
         return;
       }
 
-      if (isCreatingMask && tempMask) {
-        if (tempMask.type === "rect") {
-          tempMask.width = p.x - dragStart.x;
-          tempMask.height = p.y - dragStart.y;
-          normalizeRect(tempMask);
+      if (pointerState.mode === 'resize') {
+        if (s.type === 'rect') {
+          resizeRectWithHandle(s, pointerState.handle, p.x, p.y);
         } else {
-          const dx = p.x - dragStart.x;
-          const dy = p.y - dragStart.y;
-          tempMask.radius = Math.max(3, Math.sqrt(dx * dx + dy * dy));
+          s.r = Math.max(3, Math.hypot(p.x - s.x, p.y - s.y));
         }
         draw();
       }
+    }
+
+    function resizeRectWithHandle(s, handle, mx, my) {
+      const min = 5;
+      let x1 = s.x, y1 = s.y, x2 = s.x + s.w, y2 = s.y + s.h;
+
+      if (handle.includes('w')) x1 = mx;
+      if (handle.includes('e')) x2 = mx;
+      if (handle.includes('n')) y1 = my;
+      if (handle.includes('s')) y2 = my;
+
+      if (handle === 'n' || handle === 's') {
+        y1 = handle === 'n' ? my : y1;
+        y2 = handle === 's' ? my : y2;
+      }
+      if (handle === 'e' || handle === 'w') {
+        x1 = handle === 'w' ? mx : x1;
+        x2 = handle === 'e' ? mx : x2;
+      }
+
+      if (x2 < x1) [x1, x2] = [x2, x1];
+      if (y2 < y1) [y1, y2] = [y2, y1];
+
+      s.x = x1;
+      s.y = y1;
+      s.w = Math.max(min, x2 - x1);
+      s.h = Math.max(min, y2 - y1);
     }
 
     function onPointerUp() {
-      isPointerDown = false;
+      pointerState.down = false;
+      pointerState.mode = null;
+      pointerState.handle = null;
+      pointerState.tempId = null;
+      canvas.style.cursor = tool === 'pan' || spacePan ? 'grab' : 'crosshair';
+      draw();
+    }
 
-      if (isDraggingMask) {
-        isDraggingMask = false;
-        draw();
-        return;
+    function duplicateSelected() {
+      const s = currentSelected();
+      if (!s) return;
+      pushHistory();
+      const copy = cloneState(s);
+      copy.id = uid();
+      copy.x += 18;
+      copy.y += 18;
+      shapes.push(copy);
+      selectedId = copy.id;
+      draw();
+    }
+
+    function deleteSelected() {
+      if (!selectedId) return;
+      pushHistory();
+      shapes = shapes.filter(s => s.id !== selectedId);
+      selectedId = null;
+      draw();
+    }
+
+    function moveSelectedBy(dx, dy) {
+      const s = currentSelected();
+      if (!s) return;
+      pushHistory();
+      if (s.type === 'rect') {
+        s.x += dx;
+        s.y += dy;
+      } else {
+        s.x += dx;
+        s.y += dy;
       }
+      draw();
+    }
 
-      if (isResizingMask) {
-        isResizingMask = false;
-        resizeHandle = null;
-        draw();
-        return;
+    function nudgeOrResizeSelected(scale) {
+      const s = currentSelected();
+      if (!s) return;
+      pushHistory();
+      if (s.type === 'rect') {
+        const cx = s.x + s.w / 2;
+        const cy = s.y + s.h / 2;
+        s.w = Math.max(5, s.w * scale);
+        s.h = Math.max(5, s.h * scale);
+        s.x = cx - s.w / 2;
+        s.y = cy - s.h / 2;
+      } else {
+        s.r = Math.max(3, s.r * scale);
       }
+      draw();
+    }
 
-      if (isCreatingMask && tempMask) {
-        if (tempMask.type === "rect") {
-          tempMask = normalizeRect(tempMask);
-          if (tempMask.width >= 5 && tempMask.height >= 5) {
-            masks.push(tempMask);
-            setSelectedMask(tempMask.id);
-          }
-        } else if (tempMask.radius >= 3) {
-          masks.push(tempMask);
-          setSelectedMask(tempMask.id);
-        }
-        tempMask = null;
-        isCreatingMask = false;
+    function bringSelectedFront() {
+      const s = currentSelected();
+      if (!s) return;
+      pushHistory();
+      const idx = shapes.findIndex(x => x.id === s.id);
+      if (idx >= 0) {
+        const [item] = shapes.splice(idx, 1);
+        shapes.push(item);
         draw();
       }
     }
 
-    function scaleSelectedMask(factor) {
-      const mask = getSelectedMask();
-      if (!mask) return;
-
-      if (mask.type === "rect") {
-        const cx = mask.x + mask.width / 2;
-        const cy = mask.y + mask.height / 2;
-        mask.width = Math.max(5, mask.width * factor);
-        mask.height = Math.max(5, mask.height * factor);
-        mask.x = cx - mask.width / 2;
-        mask.y = cy - mask.height / 2;
-      } else {
-        mask.radius = Math.max(3, mask.radius * factor);
+    function sendSelectedBack() {
+      const s = currentSelected();
+      if (!s) return;
+      pushHistory();
+      const idx = shapes.findIndex(x => x.id === s.id);
+      if (idx >= 0) {
+        const [item] = shapes.splice(idx, 1);
+        shapes.unshift(item);
+        draw();
       }
-
-      draw();
     }
 
     function exportImage() {
-      if (!originalImage) return;
-
-      const out = document.createElement("canvas");
-      out.width = originalImage.width;
-      out.height = originalImage.height;
-      const octx = out.getContext("2d");
-
-      octx.drawImage(originalImage, 0, 0);
-
-      for (const mask of masks) {
-        renderMask(mask, octx);
-      }
-
-      const a = document.createElement("a");
-      a.href = out.toDataURL("image/png");
-      a.download = "privacy-blur.png";
-      a.click();
+      if (!image) return;
+      const out = document.createElement('canvas');
+      out.width = image.width;
+      out.height = image.height;
+      const octx = out.getContext('2d');
+      octx.drawImage(image, 0, 0);
+      for (const shape of shapes) renderShape(shape, octx, image);
+      const link = document.createElement('a');
+      link.download = 'privacy-blur-v3.png';
+      link.href = out.toDataURL('image/png');
+      link.click();
     }
 
-    fileInput.addEventListener("change", (e) => {
+    fileInput.addEventListener('change', e => {
       const file = e.target.files?.[0];
-      if (file) loadImageFromFile(file);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          image = img;
+          shapes = [];
+          selectedId = null;
+          history = [];
+          future = [];
+          fitImage();
+          draw();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     });
 
-    selectToolBtn.addEventListener("click", () => setTool("select"));
-    rectToolBtn.addEventListener("click", () => setTool("rect"));
-    circleToolBtn.addEventListener("click", () => setTool("circle"));
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+    });
 
-    deleteMaskBtn.addEventListener("click", () => {
-      if (!selectedMaskId) return;
-      masks = masks.filter(m => m.id !== selectedMaskId);
-      selectedMaskId = null;
+    document.querySelectorAll('[data-effect]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setEffect(btn.dataset.effect);
+        const s = currentSelected();
+        if (s) {
+          pushHistory();
+          s.effect = effect;
+          draw();
+        }
+      });
+    });
+
+    blurStrength.addEventListener('input', () => {
+      updateLabels();
+      const s = currentSelected();
+      if (s) {
+        pushHistory();
+        s.blur = Number(blurStrength.value);
+        draw();
+      }
+    });
+
+    pixelSize.addEventListener('input', () => {
+      updateLabels();
+      const s = currentSelected();
+      if (s) {
+        pushHistory();
+        s.pixel = Number(pixelSize.value);
+        draw();
+      }
+    });
+
+    [defaultRectW, defaultRectH, defaultCircleR, zoomRange].forEach(el => {
+      el.addEventListener('input', () => {
+        if (el === zoomRange) {
+          setZoom(Number(zoomRange.value) / 100);
+        } else {
+          updateLabels();
+        }
+      });
+    });
+
+    zoomInBtn.addEventListener('click', () => setZoom(zoom + 0.1));
+    zoomOutBtn.addEventListener('click', () => setZoom(zoom - 0.1));
+    fitBtn.addEventListener('click', fitImage);
+    resetViewBtn.addEventListener('click', resetView);
+    downloadBtn.addEventListener('click', exportImage);
+    undoBtn.addEventListener('click', undo);
+    redoBtn.addEventListener('click', redo);
+    clearBtn.addEventListener('click', () => {
+      if (!shapes.length) return;
+      pushHistory();
+      shapes = [];
+      selectedId = null;
       draw();
     });
+    deleteBtn.addEventListener('click', deleteSelected);
+    duplicateBtn.addEventListener('click', duplicateSelected);
+    bringFrontBtn.addEventListener('click', bringSelectedFront);
+    sendBackBtn.addEventListener('click', sendSelectedBack);
 
-    blurStrength.addEventListener("input", () => {
-      updateControlLabels();
-      const mask = getSelectedMask();
-      if (mask) {
-        mask.blur = Number(blurStrength.value);
-        draw();
-      }
-    });
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
 
-    rectWidth.addEventListener("input", () => {
-      updateControlLabels();
-      const mask = getSelectedMask();
-      if (mask && mask.type === "rect") {
-        mask.width = Number(rectWidth.value);
-        draw();
-      }
-    });
-
-    rectHeight.addEventListener("input", () => {
-      updateControlLabels();
-      const mask = getSelectedMask();
-      if (mask && mask.type === "rect") {
-        mask.height = Number(rectHeight.value);
-        draw();
-      }
-    });
-
-    circleRadius.addEventListener("input", () => {
-      updateControlLabels();
-      const mask = getSelectedMask();
-      if (mask && mask.type === "circle") {
-        mask.radius = Number(circleRadius.value);
-        draw();
-      }
-    });
-
-    growBtn.addEventListener("click", () => scaleSelectedMask(1.1));
-    shrinkBtn.addEventListener("click", () => scaleSelectedMask(0.9));
-
-    zoomRange.addEventListener("input", () => {
-      setZoom(Number(zoomRange.value) / 100);
-    });
-
-    zoomInBtn.addEventListener("click", () => setZoom(zoom + 0.1));
-    zoomOutBtn.addEventListener("click", () => setZoom(zoom - 0.1));
-    resetZoomBtn.addEventListener("click", () => setZoom(1));
-    fitBtn.addEventListener("click", fitToScreen);
-
-    downloadBtn.addEventListener("click", exportImage);
-
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-
-    canvas.addEventListener("wheel", (e) => {
-      const mask = getSelectedMask();
-      if (mask) {
-        e.preventDefault();
-        scaleSelectedMask(e.deltaY < 0 ? 1.08 : 0.92);
-      }
+    viewport.addEventListener('wheel', e => {
+      if (!image) return;
+      e.preventDefault();
+      const point = { x: e.clientX - viewport.getBoundingClientRect().left, y: e.clientY - viewport.getBoundingClientRect().top };
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      setZoom(zoom * factor, point);
     }, { passive: false });
 
-    window.addEventListener("keydown", (e) => {
-      const mask = getSelectedMask();
-      if (!mask) return;
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && !spacePan) {
+        spacePan = true;
+        canvas.style.cursor = 'grab';
+        e.preventDefault();
+      }
 
+      const s = currentSelected();
+      if (!s) return;
       const step = e.shiftKey ? 10 : 1;
 
-      if (e.key === "Delete") {
-        masks = masks.filter(m => m.id !== selectedMaskId);
-        selectedMaskId = null;
-        draw();
+      if (e.key === 'Delete') {
+        deleteSelected();
         return;
       }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelectedBy(-step, 0); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); moveSelectedBy(step, 0); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveSelectedBy(0, -step); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveSelectedBy(0, step); }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); nudgeOrResizeSelected(1.05); }
+      if (e.key === '-' || e.key === '_') { e.preventDefault(); nudgeOrResizeSelected(0.95); }
+    });
 
-      if (mask.type === "rect") {
-        if (e.key === "ArrowLeft") mask.x -= step;
-        if (e.key === "ArrowRight") mask.x += step;
-        if (e.key === "ArrowUp") mask.y -= step;
-        if (e.key === "ArrowDown") mask.y += step;
-      } else {
-        if (e.key === "ArrowLeft") mask.x -= step;
-        if (e.key === "ArrowRight") mask.x += step;
-        if (e.key === "ArrowUp") mask.y -= step;
-        if (e.key === "ArrowDown") mask.y += step;
-      }
-
-      if (e.key.startsWith("Arrow")) {
-        e.preventDefault();
-        draw();
-      }
-
-      if (e.key === "+" || e.key === "=") {
-        scaleSelectedMask(1.08);
-      }
-      if (e.key === "-" || e.key === "_") {
-        scaleSelectedMask(0.92);
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') {
+        spacePan = false;
+        canvas.style.cursor = tool === 'pan' ? 'grab' : 'crosshair';
       }
     });
 
-    window.addEventListener("resize", () => {
-      draw();
-    });
+    window.addEventListener('resize', draw);
 
-    setTool("select");
-    updateControlLabels();
-    draw();
+    setTool('select');
+    setEffect('blur');
+    updateLabels();
+    drawEmptyState();
   </script>
 </body>
 </html>
